@@ -1,0 +1,45 @@
+name: Defect report
+description: Report something that does not work as required
+title: "BUG-XX: "
+labels: [defect]
+body:
+  - type: textarea
+    id: description
+    attributes: { label: Description }
+    validations: { required: true }
+  - type: input
+    id: related
+    attributes:
+      label: Related requirement, risk, test case or SonarQube issue
+      placeholder: R-03, TC-05 or a SonarQube issue key
+  - type: textarea
+    id: steps
+    attributes: { label: Steps to reproduce, value: "1. \n2. \n3. " }
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes: { label: Expected result }
+    validations: { required: true }
+  - type: textarea
+    id: actual
+    attributes: { label: Actual result and evidence }
+    validations: { required: true }
+  - type: input
+    id: environment
+    attributes: { label: "Environment (version, browser, device)" }
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - Critical - orders lost, wrong bill, or security breach
+        - High - main feature does not work
+        - Medium - feature works with a workaround
+        - Low - cosmetic
+    validations: { required: true }
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options: [P1 - urgent, P2 - high, P3 - medium, P4 - low]
+    validations: { required: true }
