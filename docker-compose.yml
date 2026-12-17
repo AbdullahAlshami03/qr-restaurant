@@ -1,0 +1,36 @@
+# Application:  docker compose up -d --build
+services:
+  app:
+    build: .
+    image: qr-restaurant:local
+    environment:
+      DB_HOST: app-db
+      DB_NAME: qr_restaurant
+      DB_USER: qr_user
+      DB_PASSWORD: ${DB_PASSWORD:?copy .env.example to .env}
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      app-db:
+        condition: service_healthy
+    mem_limit: 256m
+
+  app-db:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: qr_restaurant
+      MYSQL_USER: qr_user
+      MYSQL_PASSWORD: ${DB_PASSWORD:?copy .env.example to .env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?copy .env.example to .env}
+    volumes:
+      - app_db_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u qr_user -p$$MYSQL_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    mem_limit: 768m
+
+volumes:
+  app_db_data:
