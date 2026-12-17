@@ -1,0 +1,83 @@
+name: quality
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Fails on: syntax error, failed test, or line coverage below 70%.
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and test in the Docker test stage
+        run: docker build --target test -t qr-restaurant:test .
+      - name: Copy the test and coverage reports out of the image
+        run: |
+          id=$(docker create qr-restaurant:test)
+          docker cp "$id:/app/build" build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: reports
+          path: build
+
+  # Fails on: a pull request that adds a dependency with a high or critical vulnerability.
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: high
+
+  # Fails on: a critical vulnerability in the image that already has a fix.
+  image-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t qr-restaurant:ci .
+      # Pinned to the commit of v0.36.0, so a moved tag cannot change what runs here.
+      - name: Report medium, high and critical findings
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: qr-restaurant:ci
+          severity: MEDIUM,HIGH,CRITICAL
+      - name: Stop on critical findings that have a fix
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: qr-restaurant:ci
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+  # Set-up B: SonarQube Cloud. Runs after the two repository variables and the secret are set.
+  # Fails on: SonarQube quality gate not passed.
+  sonarqube:
+    if: vars.SONAR_PROJECT_KEY != '' && github.actor != 'dependabot[bot]'
+    needs: build-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v8
+        with:
+          name: reports
+          path: build
+      - name: Use the runner's folder in the report paths
+        run: sed -i "s#/app/#$GITHUB_WORKSPACE/#g" build/clover.xml build/junit.xml
+      - name: Analyse and wait for the quality gate
+        uses: SonarSource/sonarqube-scan-action@v9
+        with:
+          args: >
+            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
+            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
