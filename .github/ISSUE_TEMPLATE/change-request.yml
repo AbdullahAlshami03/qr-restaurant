@@ -1,0 +1,21 @@
+name: Change request
+description: Propose a change to requirements, design, code or documents
+title: "CR-XX: "
+labels: [change-request]
+body:
+  - type: textarea
+    id: change
+    attributes: { label: Change description }
+    validations: { required: true }
+  - type: textarea
+    id: reason
+    attributes: { label: "Reason (feedback point, objective or risk)" }
+    validations: { required: true }
+  - type: textarea
+    id: impact
+    attributes: { label: "Impact on scope, schedule and quality" }
+    validations: { required: true }
+  - type: textarea
+    id: acceptance
+    attributes: { label: How we will know it is done }
+    validations: { required: true }
